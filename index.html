@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pembuat Konten — Studio Reusable Lintas Media Sosial</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #6366f1;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 18px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+    }
+    .brand-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 11px; background: rgba(99,102,241,0.2); color: #a5b4fc; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(99,102,241,0.4); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input, textarea {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button:hover { border-color: #64748b; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.success { background: #16a34a; border-color: #16a34a; color: #fff; }
+    button.ghost { background: transparent; }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .workspace {
+      display: grid; grid-template-columns: 300px 1fr 340px;
+      gap: 12px; padding: 12px; flex: 1; align-items: start;
+    }
+    @media (max-width: 1050px) { .workspace { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card h3 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .template-item, .version-item, .job-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px; font-size: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
+    .item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .item-actions button { padding: 4px 8px; font-size: 11px; }
+
+    .canvas-stage {
+      background: var(--panel-2); border: 1px dashed var(--border); border-radius: 12px;
+      min-height: 440px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px; position: relative;
+    }
+    .ratio-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; width: 100%; }
+    .ratio-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .artboard {
+      position: relative; overflow: hidden; border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; transition: width 0.2s, height 0.2s;
+      max-width: 100%;
+    }
+    .safe-zone-overlay {
+      position: absolute; inset: 12px; border: 1.5px dashed rgba(255,255,255,0.55);
+      border-radius: 10px; pointer-events: none;
+    }
+    .safe-tag {
+      position: absolute; top: 4px; right: 8px; font-size: 10px;
+      background: rgba(15,23,42,0.7); color: #e2e8f0; padding: 2px 6px; border-radius: 4px;
+    }
+    .art-hook { font-size: 19px; font-weight: 800; line-height: 1.25; z-index: 1; }
+    .art-body { font-size: 13px; line-height: 1.45; z-index: 1; opacity: 0.95; }
+    .art-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; z-index: 1; }
+    .cta-pill { padding: 5px 10px; border-radius: 999px; font-weight: 700; }
+
+    .status-queued { color: var(--warn); }
+    .status-processing { color: #38bdf8; }
+    .status-completed { color: var(--accent-2); }
+    .status-failed { color: var(--err); }
+    .toast { font-size: 12px; color: #86efac; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-title">
+      <span>Pembuat Konten</span>
+      <span class="badge">Reusable • Gambar & Video • Lintas Sosmed</span>
+    </div>
+    <div class="toolbar">
+      <button id="btnSaveVersion" class="primary">Simpan Versi Baru</button>
+      <button id="btnSaveTemplate">Simpan sbg Template Reusable</button>
+      <button id="btnExport" class="success">Export Aset</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- KOLOM KIRI: BRAND KIT & LIBRARY REUSABLE -->
+    <section class="card">
+      <h3>Brand Kit (Reusable)</h3>
+      <label>Nama Brand
+        <input id="brandName" type="text" value="KaryaPagi Studio" />
+      </label>
+      <div class="row">
+        <label>Warna Utama
+          <input id="primaryColor" type="color" value="#4f46e5" />
+        </label>
+        <label>Warna Sekunder / Aksen
+          <input id="secondaryColor" type="color" value="#22c55e" />
+        </label>
+      </div>
+      <label>Gaya Bahasa (Brand Voice)
+        <select id="brandVoice">
+          <option value="Ringkas, ramah & praktis">Ringkas, ramah & praktis</option>
+          <option value="Energik & anti-basi">Energik & anti-basi</option>
+          <option value="Profesional & terstruktur">Profesional & terstruktur</option>
+        </select>
+      </label>
+
+      <h3>Template & Blok Reusable</h3>
+      <div id="templateList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </section>
+
+    <!-- KOLOM TENGAH: CANVAS MULTI-RASIO & SAFE ZONE -->
+    <section class="card">
+      <div class="ratio-bar">
+        <div class="ratio-buttons">
+          <button class="ratio-btn active" data-ratio="4:5">Feed 4:5</button>
+          <button class="ratio-btn" data-ratio="1:1">Square 1:1</button>
+          <button class="ratio-btn" data-ratio="9:16">Reels/Shorts 9:16</button>
+          <button class="ratio-btn" data-ratio="16:9">Landscape 16:9</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="formatMode">
+            <option value="image">Mode: Gambar Statis</option>
+            <option value="video">Mode: Scene Video Pendek</option>
+          </select>
+          <button id="btnToggleSafeZone" class="ghost active">Safe Zone: ON</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <div id="artboard" class="artboard" style="width: 340px; height: 425px;">
+          <div id="safeZone" class="safe-zone-overlay">
+            <span class="safe-tag">SAFE ZONE PLATFORM</span>
+          </div>
+          <div>
+            <div id="previewBadge" style="font-size:11px; opacity:0.85; margin-bottom:6px;">GAMBAR • 4:5</div>
+            <div id="previewHook" class="art-hook">Satu ide konten bisa jadi 5 format tanpa mulai dari nol!</div>
+          </div>
+          <div id="previewBody" class="art-body">
+            Gunakan template & blok hook/CTA reusable agar produksi gambar dan video harian tetap konsisten.
+          </div>
+          <div class="art-footer">
+            <span id="previewBrand">KaryaPagi Studio</span>
+            <span id="previewCta" class="cta-pill">Simpan & Coba →</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast"></div>
+    </section>
+
+    <!-- KOLOM KANAN: GENERATOR, ANTREAN VIDEO & RIWAYAT VERSI -->
+    <section class="card">
+      <h3>Generator Variasi (Prompt v1.0)</h3>
+      <label>Topik / Fakta Utama (Anti-Halusinasi)
+        <input id="topicInput" type="text" value="Mengubah 1 catatan materi menjadi konten Reels & Feed" />
+      </label>
+      <label>Hook Aktif
+        <input id="hookInput" type="text" value="Satu ide konten bisa jadi 5 format tanpa mulai dari nol!" />
+      </label>
+      <label>Isi / Scene Singkat
+        <textarea id="bodyInput" rows="2">Gunakan template & blok hook/CTA reusable agar produksi gambar dan video harian tetap konsisten.</textarea>
+      </label>
+      <label>CTA Reusable
+        <input id="ctaInput" type="text" value="Simpan & Coba →" />
+      </label>
+      <div class="row">
+        <button id="btnGenHook">Variasi Hook</button>
+        <button id="btnRenderVideo" class="primary">Render Video (Queue)</button>
+      </div>
+
+      <h3>Antrean Proses Berat</h3>
+      <div id="jobList" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+      <h3>Riwayat Versi</h3>
+      <div id="versionList" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      brandName: "KaryaPagi Studio",
+      primaryColor: "#4f46e5",
+      secondaryColor: "#22c55e",
+      brandVoice: "Ringkas, ramah & praktis",
+      ratio: "4:5",
+      mode: "image",
+      showSafeZone: true,
+      hook: "Satu ide konten bisa jadi 5 format tanpa mulai dari nol!",
+      body: "Gunakan template & blok hook/CTA reusable agar produksi gambar dan video harian tetap konsisten.",
+      cta: "Simpan & Coba →",
+      templates: [
+        { id: "tpl-1", title: "Hook Masalah → Solusi", mode: "image", ratio: "4:5", hook: "Kenapa bikin konten sosmed sering makan waktu?", body: "Kunci template reusable + Brand Kit biar tinggal ganti hook dan rasio.", cta: "Pakai Template →" },
+        { id: "tpl-2", title: "3 Scene Video Pendek", mode: "video", ratio: "9:16", hook: "Scene 1: Hook Cepat • Scene 2: Demo • Scene 3: CTA", body: "Struktur scene video pendek yang bisa dipakai ulang untuk tiap kampanye.", cta: "Tonton & Remix →" }
+      ],
+      versions: [
+        { id: "v1", label: "v1 — Draf Awal", ratio: "4:5", mode: "image", hook: "Satu ide konten bisa jadi 5 format tanpa mulai dari nol!", body: "Gunakan template & blok hook/CTA reusable agar produksi gambar dan video harian tetap konsisten.", cta: "Simpan & Coba →" }
+      ],
+      jobs: []
+    };
+
+    const ratioDims = {
+      "1:1":  { w: 340, h: 340 },
+      "4:5":  { w: 320, h: 400 },
+      "9:16": { w: 250, h: 444 },
+      "16:9": { w: 420, h: 236 }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const notify = (msg) => { $("toast").textContent = msg; };
+
+    function renderAll() {
+      $("brandName").value = state.brandName;
+      $("primaryColor").value = state.primaryColor;
+      $("secondaryColor").value = state.secondaryColor;
+      $("brandVoice").value = state.brandVoice;
+      $("formatMode").value = state.mode;
+      $("hookInput").value = state.hook;
+      $("bodyInput").value = state.body;
+      $("ctaInput").value = state.cta;
+
+      const dim = ratioDims[state.ratio] || ratioDims["4:5"];
+      const board = $("artboard");
+      board.style.width = dim.w + "px";
+      board.style.height = dim.h + "px";
+      board.style.background = `linear-gradient(145deg, ${state.primaryColor}, #0f172a)`;
+      $("safeZone").style.display = state.showSafeZone ? "block" : "none";
+      $("btnToggleSafeZone").textContent = `Safe Zone: ${state.showSafeZone ? "ON" : "OFF"}`;
+
+      $("previewBadge").textContent = `${state.mode.toUpperCase()} • ${state.ratio} • ${state.brandVoice}`;
+      $("previewHook").textContent = state.hook;
+      $("previewBody").textContent = state.body;
+      $("previewBrand").textContent = state.brandName;
+      const ctaEl = $("previewCta");
+      ctaEl.textContent = state.cta;
+      ctaEl.style.background = state.secondaryColor;
+      ctaEl.style.color = "#052e16";
+
+      document.querySelectorAll(".ratio-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.ratio === state.ratio);
+      });
+
+      // Templates
+      const tplBox = $("templateList");
+      tplBox.innerHTML = "";
+      state.templates.forEach((t) => {
+        const div = document.createElement("div");
+        div.className = "template-item";
+        div.innerHTML = `
+          <div class="item-top"><span>${t.title}</span><span class="badge">${t.mode} • ${t.ratio}</span></div>
+          <div class="item-actions">
+            <button data-use="${t.id}">Gunakan</button>
+            <button data-dup="${t.id}">Duplikasi</button>
+          </div>`;
+        tplBox.appendChild(div);
+      });
+
+      // Jobs
+      const jobBox = $("jobList");
+      jobBox.innerHTML = state.jobs.length ? "" : `<div style="font-size:12px;color:var(--muted);">Belum ada antrean render aktif.</div>`;
+      state.jobs.slice().reverse().forEach((j) => {
+        const div = document.createElement("div");
+        div.className = "job-item";
+        div.innerHTML = `
+          <div class="item-top">
+            <span>${j.title} (${j.ratio})</span>
+            <span class="status-${j.status}">${j.status.toUpperCase()} ${j.progress}%</span>
+          </div>`;
+        jobBox.appendChild(div);
+      });
+
+      // Versions
+      const verBox = $("versionList");
+      verBox.innerHTML = "";
+      state.versions.slice().reverse().forEach((v, idx) => {
+        const div = document.createElement("div");
+        div.className = "version-item";
+        div.innerHTML = `
+          <div class="item-top"><span>${v.label}</span><span style="color:var(--muted)">${v.mode} • ${v.ratio}</span></div>
+          <div style="color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.hook}</div>
+          <div class="item-actions"><button data-restore="${state.versions.length - 1 - idx}">Restore Versi</button></div>`;
+        verBox.appendChild(div);
+      });
+    }
+
+    $("brandName").oninput = (e) => { state.brandName = e.target.value; renderAll(); };
+    $("primaryColor").oninput = (e) => { state.primaryColor = e.target.value; renderAll(); };
+    $("secondaryColor").oninput = (e) => { state.secondaryColor = e.target.value; renderAll(); };
+    $("brandVoice").onchange = (e) => { state.brandVoice = e.target.value; renderAll(); };
+    $("formatMode").onchange = (e) => { state.mode = e.target.value; renderAll(); };
+    $("hookInput").oninput = (e) => { state.hook = e.target.value; renderAll(); };
+    $("bodyInput").oninput = (e) => { state.body = e.target.value; renderAll(); };
+    $("ctaInput").oninput = (e) => { state.cta = e.target.value; renderAll(); };
+
+    document.querySelectorAll(".ratio-btn").forEach((btn) => {
+      btn.onclick = () => { state.ratio = btn.dataset.ratio; renderAll(); };
+    });
+
+    $("btnToggleSafeZone").onclick = () => {
+      state.showSafeZone = !state.showSafeZone;
+      renderAll();
+    };
+
+    $("btnGenHook").onclick = () => {
+      const topic = $("topicInput").value.trim() || "konten sosmed";
+      const variants = [
+        `Cara paling praktis: ${topic} dalam hitungan menit.`,
+        `Jangan mulai dari nol lagi — pakai pola ini untuk ${topic}.`,
+        `Satu alur kerja reusable untuk ${topic} di semua rasio.`
+      ];
+      const next = variants[state.versions.length % variants.length];
+      state.hook = next;
+      notify("Variasi hook baru dibuat berdasarkan input pengguna (tanpa klaim tambahan).");
+      renderAll();
+    };
+
+    $("btnSaveVersion").onclick = () => {
+      const nextNum = state.versions.length + 1;
+      state.versions.push({
+        id: "v" + nextNum,
+        label: `v${nextNum} — Snapshot`,
+        ratio: state.ratio,
+        mode: state.mode,
+        hook: state.hook,
+        body: state.body,
+        cta: state.cta
+      });
+      notify(`Versi v${nextNum} tersimpan ke Riwayat Versi.`);
+      renderAll();
+    };
+
+    $("btnSaveTemplate").onclick = () => {
+      const idx = state.templates.length + 1;
+      state.templates.push({
+        id: "tpl-" + Date.now(),
+        title: `Template Reusable #${idx}`,
+        mode: state.mode,
+        ratio: state.ratio,
+        hook: state.hook,
+        body: state.body,
+        cta: state.cta
+      });
+      notify(`Template Reusable #${idx} berhasil disimpan ke library.`);
+      renderAll();
+    };
+
+    $("btnRenderVideo").onclick = () => {
+      const job = {
+        id: "job-" + Date.now(),
+        title: `Video (${state.brandName})`,
+        ratio: state.ratio,
+        status: "queued",
+        progress: 0
+      };
+      state.jobs.push(job);
+      notify("Job render video masuk antrean (asinkron) — tetap bisa edit teks.");
+      renderAll();
+
+      setTimeout(() => { job.status = "processing"; job.progress = 45; renderAll(); }, 700);
+      setTimeout(() => { job.status = "processing"; job.progress = 85; renderAll(); }, 1500);
+      setTimeout(() => { job.status = "completed"; job.progress = 100; notify("Render video selesai & siap di-export."); renderAll(); }, 2300);
+    };
+
+    $("btnExport").onclick = () => {
+      notify(`Export siap: format ${state.mode.toUpperCase()} dengan rasio ${state.ratio} (${state.brandName}).`);
+    };
+
+    $("templateList").onclick = (e) => {
+      const useId = e.target.dataset.use;
+      const dupId = e.target.dataset.dup;
+      if (useId) {
+        const t = state.templates.find((x) => x.id === useId);
+        if (t) {
+          state.mode = t.mode; state.ratio = t.ratio; state.hook = t.hook; state.body = t.body; state.cta = t.cta;
+          notify(`Template "${t.title}" diterapkan.`);
+          renderAll();
+        }
+      } else if (dupId) {
+        const t = state.templates.find((x) => x.id === dupId);
+        if (t) {
+          state.templates.push({ ...t, id: "tpl-" + Date.now(), title: t.title + " (Salinan)" });
+          notify(`Template "${t.title}" diduplikasi.`);
+          renderAll();
+        }
+      }
+    };
+
+    $("versionList").onclick = (e) => {
+      const idx = e.target.dataset.restore;
+      if (idx !== undefined) {
+        const v = state.versions[Number(idx)];
+        if (v) {
+          state.mode = v.mode; state.ratio = v.ratio; state.hook = v.hook; state.body = v.body; state.cta = v.cta;
+          notify(`Dikembalikan ke ${v.label}.`);
+          renderAll();
+        }
+      }
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
